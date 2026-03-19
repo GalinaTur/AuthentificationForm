@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import './AuthPage.css';
 
 function AuthPage() {
@@ -6,15 +6,38 @@ function AuthPage() {
     const [password, setPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [message, setMessage] = useState('');
+    const [usersOnline, setUsersOnline] = useState(0);
     const [isSuccess, setIsSuccess] = useState(false);
 
     console.log('AuthPage render');
 
+    React.useEffect(() => {
+        const socket = new WebSocket('ws://localhost:3001');
+
+        socket.addEventListener('open', () => {
+            console.log('Connected to server');
+        });
+
+        socket.addEventListener('message', (event) => {
+            console.log('Update from server:', event.data);
+
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'online_users') {
+                setUsersOnline(data.count)
+            }
+        });
+
+        socket.addEventListener('close', () => {
+            console.log('Disconnected');
+        });
+    }, []);
+
     const handleRegister = async () => {
         const response = await fetch('/register', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userName, password }),
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({userName, password}),
         });
         const data = await response.json();
         setMessage(data.message);
@@ -24,8 +47,8 @@ function AuthPage() {
     const handleLogin = async () => {
         const response = await fetch('/login', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userName, password }),
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({userName, password}),
         });
         const data = await response.json();
         setMessage(data.message);
@@ -35,8 +58,8 @@ function AuthPage() {
     const handleRemove = async () => {
         const response = await fetch('/user', {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userName, password }),
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({userName, password}),
         });
         const data = await response.json();
         setMessage(data.message);
@@ -46,8 +69,8 @@ function AuthPage() {
     const handleChangePassword = async () => {
         const response = await fetch('/password', {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userName, oldPassword: password, newPassword }),
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({userName, oldPassword: password, newPassword}),
         });
         const data = await response.json();
         setMessage(data.message);
@@ -97,6 +120,7 @@ function AuthPage() {
                 </div>
 
                 {message && <div className={`message ${isSuccess ? 'success' : 'error'}`}>{message}</div>}
+                <div className="users-online">Users online: {usersOnline}</div>
             </div>
         </div>
     );

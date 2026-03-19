@@ -1,24 +1,27 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const { registerUser, loginUser, removeUser, changePassword } = require('./index');
+const {registerUser, loginUser, removeUser, changePassword} = require('./index');
+const http = require('http');
+const setupWebSocket = require('./websocket');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 
 const app = express();
-const port = 3002;
+const port = 3001;
+
+// create real HTTP server
+const server = http.createServer(app);
+setupWebSocket(server);
 
 app.use(cors());
 app.use(bodyParser.json());
 
-/**
- * @type {import('swagger-jsdoc').Options}
- */
 const options = {
     definition: {
         openapi: '3.0.0',
-        info: { title: 'Auth API', version: '1.0.0' },
-        servers: [{ url: 'http://localhost:3002' }],
+        info: {title: 'Auth API', version: '1.0.0'},
+        servers: [{url: `http://localhost:${port}`}],
     },
     apis: ['./server.js'],
 }
@@ -26,6 +29,46 @@ const options = {
 const swaggerSpec = swaggerJsdoc(options);
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+app.post('/register', async (req, res) => {
+    const result = await registerUser(req.body);
+    if (result.ok) {
+        res.status(200).send(result);
+    } else {
+        res.status(400).send(result);
+    }
+});
+
+app.post('/login', async (req, res) => {
+    const result = await loginUser(req.body);
+    if (result.ok) {
+        res.status(200).send(result);
+    } else {
+        res.status(401).send(result);
+    }
+});
+
+app.delete('/user', async (req, res) => {
+    const result = await removeUser(req.body);
+    if (result.ok) {
+        res.status(200).send(result);
+    } else {
+        res.status(400).send(result);
+    }
+});
+
+app.put('/password', async (req, res) => {
+    const result = await changePassword(req.body);
+    if (result.ok) {
+        res.status(200).send(result);
+    } else {
+        res.status(400).send(result);
+    }
+});
+
+server.listen(port, () => {
+    console.log(`Server listening at http://localhost:${port}`);
+});
 
 /**
  * @swagger
@@ -64,44 +107,4 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
  *       200: {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Resp'}}}}
  *       400: {description: Err, content: {application/json: {schema: {$ref: '#/components/schemas/Resp'}}}}
  */
-
-app.post('/register', async (req, res) => {
-    const result = await registerUser(req.body);
-    if (result.ok) {
-        res.status(200).send(result);
-    } else {
-        res.status(400).send(result);
-    }
-});
-
-app.post('/login', async (req, res) => {
-    const result = await loginUser(req.body);
-    if (result.ok) {
-        res.status(200).send(result);
-    } else {
-        res.status(401).send(result);
-    }
-});
-
-app.delete('/user', async (req, res) => {
-    const result = await removeUser(req.body);
-    if (result.ok) {
-        res.status(200).send(result);
-    } else {
-        res.status(400).send(result);
-    }
-});
-
-app.put('/password', async (req, res) => {
-    const result = await changePassword(req.body);
-    if (result.ok) {
-        res.status(200).send(result);
-    } else {
-        res.status(400).send(result);
-    }
-});
-
-app.listen(port, () => {
-    console.log(`Server listening at http://localhost:${port}`);
-});
 
